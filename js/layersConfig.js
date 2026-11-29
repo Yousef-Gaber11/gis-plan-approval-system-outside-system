@@ -371,3 +371,64 @@ export const layersDictionary = {
     renderer: { type: "simple", symbol: fill([200, 80, 120, 0.6]) },
   },
 };
+
+//* ===== Red Zone Layers Configuration =====
+
+export const RED_ZONE_LAYERS_CONFIG = [
+  { id: 0, name: "SDE.SEA", message: "المخطط يتقاطع مع المناطق البحرية" },
+  {
+    id: 1,
+    name: "SDE.HaramBoundary",
+    message: "المخطط يتقاطع مع حدود الحرم",
+  },
+  {
+    id: 2,
+    name: "SDE.RedZonesArea",
+    message: "المخطط يتقاطع مع مساحات المناطق الحمراء",
+  },
+  {
+    id: 3,
+    name: "SDE.UrbanRedZones",
+    message: "المخطط يتقاطع مع مناطق العمران الحمراء",
+  },
+  {
+    id: 4,
+    name: "SDE.InternationalBoundaryBuffer",
+    message: "المخطط يتقاطع مع النطاق الحدودي الدولي",
+  },
+  {
+    id: 5,
+    name: "SDE.RedZone",
+    message: "المخطط يتقاطع مع المناطق المحظورة",
+  },
+  {
+    id: 6,
+    name: "SDE.AramcoRedZone",
+    message: "المخطط يتقاطع مع مناطق حظر أرامكو",
+  },
+];
+
+//* ===== Design Concept Rules =====
+export const DESIGN_CONCEPT_RULES = [
+  {
+    layerName: "ParcelsPolygonS",
+    required: true,
+    minFeatures: 1,
+    noSelfOverlap: true, //^ Check for self-overlapping polygons
+    fields: [
+      { name: "PARCELNO", unique: false }, //unique: true
+      { name: "Area", minVal: 0 }, //10000000000000000
+    ],
+  },
+  {
+    layerName: "PlansStreetsLineL",
+    fields: [{ name: "STLENGHT", minVal: 0 }], //10000000000000000
+  },
+  {
+    layerName: "PlansStreetsPlygonsS",
+    fields: [{ name: "Area", minVal: 0 }],
+  },
+  { layerName: "PlansCarParkingS", fields: [{ name: "Area", minVal: 0 }] },
+  { layerName: "PlansLakesS", fields: [{ name: "Area", minVal: 0 }] },
+  { layerName: "PlanBlocksS", fields: [{ name: "Area", minVal: 0 }] },
+];

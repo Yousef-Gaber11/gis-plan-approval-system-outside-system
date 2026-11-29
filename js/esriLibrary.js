@@ -22,6 +22,7 @@ export function loadEsriModules() {
       "esri/geometry/Polyline",
       "esri/geometry/Point",
       "esri/layers/GraphicsLayer",
+      "esri/rest/query",
     ], function (
       Map,
       MapView,
@@ -38,6 +39,7 @@ export function loadEsriModules() {
       Polyline,
       Point,
       GraphicsLayer,
+      restQuery,
     ) {
       try {
         esriModules = {
@@ -56,6 +58,7 @@ export function loadEsriModules() {
           Polyline,
           Point,
           GraphicsLayer,
+          restQuery,
         };
         resolve(esriModules);
       } catch (err) {
@@ -67,9 +70,7 @@ export function loadEsriModules() {
 
 export function getEsriModules() {
   if (!esriModules) {
-    throw new Error(
-      "لم يتم تحميل المكتبات",
-    );
+    throw new Error("لم يتم تحميل المكتبات");
   }
   return esriModules;
 }

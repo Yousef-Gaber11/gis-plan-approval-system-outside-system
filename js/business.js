@@ -1,84 +1,10 @@
+import { SERVICES_CONFIG } from "./servicesConfig.js";
+import {
+  RED_ZONE_LAYERS_CONFIG,
+  DESIGN_CONCEPT_RULES,
+} from "./layersConfig.js";
 import * as templates from "./templates.js";
 import { zonesFeatureCollection } from "./zonesData.js";
-
-export const MUNICIPALITY_CODE = "011001001";
-const MUNI_SERVICE_URL =
-  "https://gisstg229.momah.gov.sa/server/rest/services/Test/BasicMap/MapServer/4";
-const SURVEY_DECISION_URL =
-  "https://gisstg227.momra.gov.sa/arcgis/rest/services/kroki/Kroki_New/mapServer/0/";
-// "https://gisstg229.momah.gov.sa/server/rest/services/Test/EditLayers/mapServer/2";
-const DISTRICTS_SERVICE_URL =
-  "https://gisstg229.momah.gov.sa/server/rest/services/Test/BasicMap/MapServer/3";
-
-const STREETS_SERVICE_URL =
-  "https://gisstg227.momra.gov.sa/arcgis/rest/services/BaseMap/BasicMap/MapServer/0";
-const CITIES_SERVICE_URL =
-  "https://gisstg227.momra.gov.sa/arcgis/rest/services/Bundaries/Cities/MapServer/0";
-
-const URBAN_AREA_SERVICE_URL =
-  "https://netaqgis.momra.gov.sa/arcgis/rest/services/NetaqWithHaizService/MapServer/0";
-
-const RED_ZONES_SERVICE_URL =
-  "https://gisstg227.momra.gov.sa/arcgis/rest/services/NonBalady/Restrictions/MapServer";
-
-const RED_ZONE_LAYERS_CONFIG = [
-  { id: 0, name: "SDE.SEA", message: "المخطط يتقاطع مع المناطق البحرية" },
-  {
-    id: 1,
-    name: "SDE.HaramBoundary",
-    message: "المخطط يتقاطع مع حدود الحرم",
-  },
-  {
-    id: 2,
-    name: "SDE.RedZonesArea",
-    message: "المخطط يتقاطع مع مساحات المناطق الحمراء",
-  },
-  {
-    id: 3,
-    name: "SDE.UrbanRedZones",
-    message: "المخطط يتقاطع مع مناطق العمران الحمراء",
-  },
-  {
-    id: 4,
-    name: "SDE.InternationalBoundaryBuffer",
-    message: "المخطط يتقاطع مع النطاق الحدودي الدولي",
-  },
-  {
-    id: 5,
-    name: "SDE.RedZone",
-    message: "المخطط يتقاطع مع المناطق المحظورة",
-  },
-  {
-    id: 6,
-    name: "SDE.AramcoRedZone",
-    message: "المخطط يتقاطع مع مناطق حظر أرامكو",
-  },
-];
-
-//!----------------- Design Concept Rules -----------------
-const DESIGN_CONCEPT_RULES = [
-  {
-    layerName: "ParcelsPolygonS",
-    required: true,
-    minFeatures: 1,
-    noSelfOverlap: true, //^ Check for self-overlapping polygons
-    fields: [
-      { name: "PARCELNO", unique: false }, //unique: true
-      { name: "Area", minVal: 0 }, //10000000000000000
-    ],
-  },
-  {
-    layerName: "PlansStreetsLineL",
-    fields: [{ name: "STLENGHT", minVal: 0 }], //10000000000000000
-  },
-  {
-    layerName: "PlansStreetsPlygonsS",
-    fields: [{ name: "Area", minVal: 0 }],
-  },
-  { layerName: "PlansCarParkingS", fields: [{ name: "Area", minVal: 0 }] },
-  { layerName: "PlansLakesS", fields: [{ name: "Area", minVal: 0 }] },
-  { layerName: "PlanBlocksS", fields: [{ name: "Area", minVal: 0 }] },
-];
 
 //* ----------------- Get Zone -----------------
 async function getZone(polygon) {
@@ -111,7 +37,9 @@ async function getZone(polygon) {
 export async function getIntersectedStreets(surveyPolygon, targetWkid) {
   if (!surveyPolygon) return { formattedStreets: [], rawStreetFeatures: [] };
 
-  const streetsLayer = templates.createServiceFeatureLayer(STREETS_SERVICE_URL);
+  const streetsLayer = templates.createServiceFeatureLayer(
+    SERVICES_CONFIG.STREETS,
+  );
 
   const intersectingFeatures = await templates.intersectBureQuery(
     surveyPolygon,
@@ -144,7 +72,9 @@ export async function getIntersectedStreets(surveyPolygon, targetWkid) {
 export async function getCityInfo(surveyPolygon) {
   if (!surveyPolygon) return { cityName: "لا يوجد", cityCode: "لا يوجد" };
 
-  const citiesLayer = templates.createServiceFeatureLayer(CITIES_SERVICE_URL);
+  const citiesLayer = templates.createServiceFeatureLayer(
+    SERVICES_CONFIG.CITIES,
+  );
 
   const intersectingCities = await templates.intersectBureQuery(
     surveyPolygon,
@@ -169,7 +99,7 @@ export async function checkUrbanAreaBoundary(surveyPolygon, targetWkid) {
   if (!surveyPolygon) return null;
 
   const urbanAreaLayer = templates.createServiceFeatureLayer(
-    URBAN_AREA_SERVICE_URL,
+    SERVICES_CONFIG.URBAN_AREA,
   );
 
   const outFields = [
@@ -296,7 +226,7 @@ export async function checkRedZonesBoundary(
   //^ CalculateLayersOverlap
   const rawOverlaps = await templates.calculateLayersOverlap(
     surveyPolygon,
-    RED_ZONES_SERVICE_URL,
+    SERVICES_CONFIG.RED_ZONES,
     layerIds,
     targetWkid,
     surveyArea,
@@ -429,10 +359,10 @@ export async function processPlanValidation(
 }
 
 // * ----------------- Get Municipality -----------------
-export async function getMunicipality(code = MUNICIPALITY_CODE) {
+export async function getMunicipality(code) {
   //^َ Query
-  const feature = await templates.fetchBureQuery(
-    MUNI_SERVICE_URL,
+  const feature = await templates.esriQuery(
+    SERVICES_CONFIG.MUNICIPALITY,
     `MUNICIPALITYUNIQUECODE = '${code}'`,
     ["MUNICIPALITYARNAME", "AMANA"],
     `لم يتم العثور على بيانات البلدية بالكود: ${code}`,
@@ -449,13 +379,6 @@ export async function getMunicipality(code = MUNICIPALITY_CODE) {
     );
   }
 
-  //^َ Process Plan Validation
-  const { planValidation, rawStreetFeatures, urbanAreaInfo } =
-    await processPlanValidation(muniPolygon, zone.wkid, null, {
-      checkUrban: false,
-      checkRedZones: false,
-    });
-
   return {
     type: "municipality",
     code: code,
@@ -465,18 +388,15 @@ export async function getMunicipality(code = MUNICIPALITY_CODE) {
     landArea: null,
     polygon: muniPolygon,
     zone: zone,
-    urbanAreaInfo: urbanAreaInfo,
-    muniReport: { PlanValidation: planValidation },
-    rawStreetFeatures: rawStreetFeatures,
     attributes: attrs,
   };
 }
 
 // * ----------------- Get Survey Decision -----------------
 export async function getSurveyDecision(krokino) {
-  //^ Query
-  const feature = await templates.fetchBureQuery(
-    SURVEY_DECISION_URL,
+  //^ Query -> esri query
+  const feature = await templates.esriQuery(
+    SERVICES_CONFIG.SURVEY_DECISION,
     `KROKINO = '${krokino}' and KROKITYPE='7018' and ISAPPROVED = 1`,
     ["KROKINO"],
     `لم يتم العثور على قرار مساحي معتمد مطابق للرقم: ${krokino}`,
@@ -505,10 +425,6 @@ export async function getSurveyDecision(krokino) {
     templates.calculateProjectedArea(metricGeometry),
   );
 
-  //^ Process Plan Validation
-  const { planValidation, rawStreetFeatures, urbanAreaInfo } =
-    await processPlanValidation(geoGeometry, finalZone.wkid, calculatedArea);
-
   return {
     type: "decision",
     code: krokino,
@@ -517,9 +433,6 @@ export async function getSurveyDecision(krokino) {
     polygon: geoGeometry,
     metricPolygon: metricGeometry,
     zone: finalZone,
-    urbanAreaInfo: urbanAreaInfo,
-    decisionReport: { PlanValidation: planValidation },
-    rawStreetFeatures: rawStreetFeatures,
     attributes: attrs,
   };
 }
@@ -834,7 +747,7 @@ export async function getDistrictName(parcelGeometry) {
 
   //^ Create FeatureLayer
   const districtsLayer = templates.createServiceFeatureLayer(
-    DISTRICTS_SERVICE_URL,
+    SERVICES_CONFIG.DISTRICTS,
   );
 
   const intersectingDistricts = await templates.intersectBureQuery(

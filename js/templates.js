@@ -90,10 +90,30 @@ export function setupLayerListWidget(view) {
 }
 //!-------------------------------------------       Query        -----------------------------------
 
+//* Direct Esri Rest Quer
+export async function esriQuery(url, whereClause, outFields, errorMsg) {
+  const { restQuery, Query } = getEsriModules();
+
+  const queryParams = new Query({
+    where: whereClause,
+    outFields: outFields,
+    returnGeometry: true,
+  });
+
+  const result = await restQuery.executeQueryJSON(url, queryParams);
+
+  if (!result.features || result.features.length === 0) {
+    throw new Error(errorMsg);
+  }
+
+  return result.features[0];
+}
+
 //* Query
 export async function fetchBureQuery(url, whereClause, outFields, errorMsg) {
   const { FeatureLayer } = getEsriModules();
 
+  //! query donot use FeatureLayer
   const layer = new FeatureLayer({ url });
   const result = await layer.queryFeatures({
     where: whereClause,

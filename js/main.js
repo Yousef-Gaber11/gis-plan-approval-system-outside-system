@@ -1,4 +1,4 @@
-import { loadEsriModules } from "./esriLibrary.js";
+import { createMapView } from "./mapService.js";
 import * as business from "./business.js";
 import * as templates from "./templates.js";
 
@@ -29,8 +29,6 @@ export async function loadContext(type, code) {
   if (!view) return;
 
   view.map.removeAll();
-  templates.highlightParcel(view, null);
-  templates.drawAllParcelLineLabels(view, []);
 
   activeContext = null;
   activeLayer = null;
@@ -45,17 +43,31 @@ export async function loadContext(type, code) {
     let result;
     if (type === "municipality") {
       //^ Municipality
-      result = await business.getMunicipality(
-        code || business.MUNICIPALITY_CODE,
-      );
+      result = await business.getMunicipality(code);
     } else {
       //^ Survey Decision
       result = await business.getSurveyDecision(code);
     }
 
-    activeContext = result;
+    if (result) {
+      const validationOptions = {
+        checkUrban: type === "decision",
+        checkRedZones: type === "decision",
+      };
 
-    if (activeContext) {
+      const { planValidation, rawStreetFeatures, urbanAreaInfo } =
+        await business.processPlanValidation(
+          result.polygon,
+          result.zone.wkid,
+          result.landArea,
+          validationOptions,
+        );
+
+      result.urbanAreaInfo = urbanAreaInfo;
+      result.report = { PlanValidation: planValidation };
+      activeContext = result;
+      currentStreetFeatures = rawStreetFeatures || [];
+
       //^ Draw Context polygon
       activeLayer = await business.drawContextPolygon(view, activeContext);
       //^ Draw Urban Area polygon
@@ -64,10 +76,7 @@ export async function loadContext(type, code) {
         activeContext.urbanAreaInfo,
       );
 
-      const reportToRender =
-        activeContext.muniReport || activeContext.decisionReport;
-
-      //* renderPlanValidation         بديل
+      //^ Notify parent with context loaded
       notifyParent("CONTEXT_LOADED", {
         type: activeContext.type,
         code: activeContext.code,
@@ -76,7 +85,8 @@ export async function loadContext(type, code) {
         zone: activeContext.zone,
         urbanAreaInfo: activeContext.urbanAreaInfo,
         attributes: activeContext.attributes,
-        report: reportToRender,
+        //* report: PlanValidation report
+        report: activeContext.report,
       });
     }
   } catch (err) {
@@ -87,20 +97,8 @@ export async function loadContext(type, code) {
 
 async function initializeApp() {
   try {
-    const esri = await loadEsriModules();
-
-    const map = new esri.Map({
-      basemap: "satellite",
-    });
-
-    view = new esri.MapView({
-      container: "viewDiv",
-      map,
-      center: [44.3, 24.8],
-      zoom: 6,
-    });
-
-    templates.setupLayerListWidget(view);
+    //^ create the map view
+    view = await createMapView("viewDiv");
 
     //* //^ step 1 --> chk URL parameters load (decision or municipality)
     checkUrlParameters();
@@ -253,12 +251,10 @@ function setupIncomingParentMessages() {
     const data = event.data;
     if (!data || data.target !== "GIS") return;
 
-    if (data.command === "LOAD_DECISION") {
-      loadContext("decision", data.code);
-    } else if (data.command === "LOAD_MUNICIPALITY") {
-      loadContext("municipality", data.code);
-    } else if (data.command === "CLEAR_MAP") {
-      if (view) view.map.removeAll();
+    if (data.municipality) {
+      loadContext("municipality", data.municipality);
+    } else if (data.decision) {
+      loadContext("decision", data.decision);
     }
   });
 }

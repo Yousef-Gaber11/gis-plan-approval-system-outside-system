@@ -24,22 +24,14 @@ fetchContextBtn.addEventListener("click", () => {
     const code = inputMuniCode.value.trim();
     if (!code) return;
     gisIframe.contentWindow.postMessage(
-      {
-        target: "GIS",
-        command: "LOAD_MUNICIPALITY",
-        code: code,
-      },
+      { target: "GIS", municipality: code },
       "*",
     );
   } else {
     const krokino = inputKrokino.value.trim();
     if (!krokino) return;
     gisIframe.contentWindow.postMessage(
-      {
-        target: "GIS",
-        command: "LOAD_DECISION",
-        code: krokino,
-      },
+      { target: "GIS", decision: krokino },
       "*",
     );
   }
