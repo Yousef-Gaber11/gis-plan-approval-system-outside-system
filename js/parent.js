@@ -67,6 +67,8 @@ window.addEventListener("message", (event) => {
   switch (action) {
     case "LOADING_STARTED":
       planValidationViewer.innerHTML = `<div class="waiting-text">جاري تحميل البيانات للكود (${payload?.code})...</div>`;
+      jsonViewer.innerHTML = `<div class="waiting-text">في انتظار رفع المخطط من الخريطة...</div>`;
+      validationViewer.innerHTML = `<div class="waiting-text">في انتظار النقر على قطعة أرض على الخريطة...</div>`;
       break;
 
     case "CONTEXT_LOADED":

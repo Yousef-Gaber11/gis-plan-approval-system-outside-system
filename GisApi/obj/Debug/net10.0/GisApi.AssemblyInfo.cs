@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GisApi")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4e7ddef56816a491dfd83f039820930245ff3e5b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+aac420b685543ad298cd94b5493fad0ebd607e30")]
 [assembly: System.Reflection.AssemblyProductAttribute("GisApi")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GisApi")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
