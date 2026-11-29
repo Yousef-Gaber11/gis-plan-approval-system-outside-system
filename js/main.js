@@ -50,23 +50,21 @@ export async function loadContext(type, code) {
     }
 
     if (result) {
-      const validationOptions = {
-        checkUrban: type === "decision",
-        checkRedZones: type === "decision",
-      };
+      if (type === "decision") {
+        const { planValidation, rawStreetFeatures, urbanAreaInfo } =
+          await business.processPlanValidation(
+            result.polygon,
+            result.zone.wkid,
+            result.landArea,
+            { checkUrban: true, checkRedZones: true },
+          );
 
-      const { planValidation, rawStreetFeatures, urbanAreaInfo } =
-        await business.processPlanValidation(
-          result.polygon,
-          result.zone.wkid,
-          result.landArea,
-          validationOptions,
-        );
+        result.urbanAreaInfo = urbanAreaInfo;
+        result.report = { PlanValidation: planValidation };
+        currentStreetFeatures = rawStreetFeatures || [];
+      }
 
-      result.urbanAreaInfo = urbanAreaInfo;
-      result.report = { PlanValidation: planValidation };
       activeContext = result;
-      currentStreetFeatures = rawStreetFeatures || [];
 
       //^ Draw Context polygon
       activeLayer = await business.drawContextPolygon(view, activeContext);
@@ -83,10 +81,10 @@ export async function loadContext(type, code) {
         name: activeContext.name,
         landArea: activeContext.landArea,
         zone: activeContext.zone,
-        urbanAreaInfo: activeContext.urbanAreaInfo,
         attributes: activeContext.attributes,
+        urbanAreaInfo: activeContext.urbanAreaInfo || null,
         //* report: PlanValidation report
-        report: activeContext.report,
+        report: activeContext.report || null,
       });
     }
   } catch (err) {
@@ -169,12 +167,36 @@ async function initializeApp() {
             return;
           }
 
+          //^ get PlanValidation report
+          let planValidationReport =
+            activeContext.report?.PlanValidation || null;
+          if (activeContext.type === "municipality") {
+            const surveyLayer = templates.findLayer(
+              reprojectedLayers,
+              "SurveyS",
+            );
+            const firstFeature = surveyLayer?.features?.[0];
+            const surveyGeo = firstFeature?.esriGeometry;
+
+            if (surveyGeo) {
+              const { planValidation, rawStreetFeatures } =
+                await business.processPlanValidation(
+                  surveyGeo,
+                  zone.wkid,
+                  projectedArea,
+                  { checkUrban: false, checkRedZones: false },
+                );
+
+              planValidationReport = planValidation;
+              currentStreetFeatures = rawStreetFeatures || [];
+            }
+          }
+
           const combinedReport = {
             ideaValidation: ideaValidation,
             statistics: statistics,
           };
 
-          currentStreetFeatures = rawStreetFeatures || [];
           currentCombinedReport = combinedReport;
           currentReprojectedLayers = reprojectedLayers;
 
@@ -186,6 +208,7 @@ async function initializeApp() {
             projectedArea,
             statistics,
             ideaValidation,
+            planValidation: planValidationReport,
             designWarnings: designWarnings?.map((w) => w.message) || [],
           });
 
